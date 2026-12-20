@@ -1,0 +1,10 @@
+{
+  "name": "pocket-battlegrounds",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "绝地突袭 — 打开即玩的网页版战术竞技 FPS Demo（Three.js）",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
