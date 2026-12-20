@@ -2,7 +2,7 @@
 
 一款打开即玩的网页版战术竞技第一人称射击 Demo，使用原生 HTML / CSS / JavaScript 与 Three.js 编写，无需安装、无需构建。
 
-> 在线试玩：部署完成后见仓库右侧 **About → 网址**（GitHub Pages）。
+> 在线试玩：<https://hw207628.github.io/pocket-battlegrounds/>（GitHub Pages，打开即玩）。
 
 ## 玩法特色
 
