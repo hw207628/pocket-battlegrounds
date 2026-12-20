@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>绝地突袭 · POCKET BATTLEGROUNDS — 网页版战术竞技 FPS</title>
+  <meta name="description" content="绝地突袭：一款打开即玩的网页版战术竞技第一人称射击 Demo。30 人生存竞技、搜刮物资、刚枪对决、跑毒进圈，大吉大利今晚吃鸡！">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23111618'/%3E%3Cpath d='M10 44 L32 12 L54 44 Z' fill='%23e9a23b'/%3E%3Ccircle cx='32' cy='36' r='6' fill='%23111618'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/hud.css">
+</head>
+<body class="in-menu">
+  <canvas id="game-canvas" aria-label="3D 游戏画面"></canvas>
+
+  <!-- ================= 游戏内 HUD ================= -->
+  <div id="hud" class="hidden">
+    <div id="zone-vignette"></div>
+    <div id="damage-vignette"></div>
+
+    <div id="scope-overlay">
+      <div class="scope-lens">
+        <i class="sl sl-h"></i>
+        <i class="sl sl-v"></i>
+        <div class="scope-dot"></div>
+        <span class="scope-tag">KAR98K · 8×</span>
+      </div>
+    </div>
+
+    <div class="hud-top-left">
+      <div class="stats-row">
+        <div class="stat"><span id="alive-count">30</span><small>存活</small></div>
+        <div class="stat"><span id="kill-count">0</span><small>淘汰</small></div>
+        <button id="mute-btn" class="mute-btn" title="关闭声音">🔊</button>
+      </div>
+      <div id="kill-feed"></div>
+    </div>
+
+    <div id="compass-wrap">
+      <canvas id="compass"></canvas>
+      <span id="compass-deg">0°</span>
+    </div>
+
+    <div id="zone-warning" class="hidden"></div>
+    <div id="announce"></div>
+
+    <div class="hud-top-right">
+      <div id="minimap-wrap">
+        <canvas id="minimap"></canvas>
+      </div>
+      <div id="zone-info">
+        <div class="zi-row"><span id="zone-phase">第 1 / 6 圈</span><span id="zone-timer">00:42</span></div>
+        <div class="zone-bar"><i id="zone-bar-fill"></i></div>
+      </div>
+    </div>
+
+    <div id="crosshair">
+      <i class="ch-line ch-t"></i>
+      <i class="ch-line ch-b"></i>
+      <i class="ch-line ch-l"></i>
+      <i class="ch-line ch-r"></i>
+      <i class="ch-dot"></i>
+    </div>
+    <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+
+    <div id="action-progress" class="hidden">
+      <span id="ap-label">换弹中</span>
+      <div class="ap-bar"><i id="ap-fill"></i></div>
+    </div>
+
+    <div id="interact-prompt" class="hidden">
+      <kbd>F</kbd>
+      <div class="ip-text"><b id="prompt-name"></b><small id="prompt-sub"></small></div>
+    </div>
+
+    <div id="dmg-layer"></div>
+
+    <div class="hud-bottom-left">
+      <div class="vitals">
+        <div class="vital-row">
+          <span class="v-icon">✚</span>
+          <div class="v-bar"><i id="health-fill"></i></div>
+          <span id="health-num">100</span>
+        </div>
+        <div class="vital-row boost-row">
+          <span class="v-icon">⚡</span>
+          <div class="v-bar boost"><i id="boost-fill"></i></div>
+          <span id="armor-label">防弹衣 无</span>
+        </div>
+      </div>
+      <div class="consumables">
+        <span class="stance-tag" id="stance-label">站立</span>
+        <span><kbd>H</kbd> 急救包 <b id="medkit-count">1</b></span>
+        <span><kbd>G</kbd> 能量饮料 <b id="energy-count">0</b></span>
+      </div>
+    </div>
+
+    <div class="hud-bottom-right">
+      <div id="weapon-slots">
+        <div class="wslot active" data-slot="0"><span class="ws-key">1</span><span class="ws-name">M416</span><span class="ws-ammo">30</span></div>
+        <div class="wslot empty" data-slot="1"><span class="ws-key">2</span><span class="ws-name">空</span><span class="ws-ammo">—</span></div>
+        <div class="wslot" data-slot="2"><span class="ws-key">3</span><span class="ws-name">P92</span><span class="ws-ammo">15</span></div>
+      </div>
+      <div id="ammo-display">
+        <span id="ammo-mag">30</span><span class="ammo-sep">/</span><span id="ammo-reserve">120</span>
+      </div>
+      <div id="weapon-name">M416 · 全自动 · 5.56</div>
+    </div>
+  </div>
+
+  <!-- ================= 主菜单 ================= -->
+  <div id="menu" class="screen menu-screen">
+    <div class="menu-shade"></div>
+    <div class="menu-inner">
+      <div class="menu-left">
+        <div class="eyebrow"><span class="dot"></span> BATTLE ROYALE · WEB FPS DEMO</div>
+        <h1 class="title">绝地突袭<span>POCKET BATTLEGROUNDS</span></h1>
+        <p class="tagline">30 人生存竞技。搜刮物资、刚枪对决、跑毒进圈，<br>活到最后，赢下属于你的 <b>「大吉大利，今晚吃鸡」</b>。</p>
+        <div class="feature-row">
+          <div class="feature"><b>30</b><span>人生存竞技</span></div>
+          <div class="feature"><b>6</b><span>把经典枪械</span></div>
+          <div class="feature"><b>5</b><span>大资源据点</span></div>
+          <div class="feature"><b>6</b><span>轮蓝圈收缩</span></div>
+        </div>
+        <div class="start-row">
+          <input id="player-name" maxlength="10" placeholder="输入你的游戏昵称" value="无名幸存者" autocomplete="off" spellcheck="false" aria-label="游戏昵称">
+          <button id="btn-start" class="btn btn-primary"><span>开始游戏</span><small>点击后锁定鼠标</small></button>
+        </div>
+        <p class="menu-note">推荐使用 Chrome / Edge 桌面浏览器 · 戴上耳机体验更佳 · 按 ESC 可暂停</p>
+      </div>
+      <div class="menu-right">
+        <div class="controls-card">
+          <div class="card-title">操作指南 <span>CONTROLS</span></div>
+          <div class="controls-grid">
+            <div><kbd>W A S D</kbd><span>移动</span></div>
+            <div><kbd>鼠标</kbd><span>瞄准视角</span></div>
+            <div><kbd>左键</kbd><span>开火</span></div>
+            <div><kbd>右键</kbd><span>开镜 / 瞄准</span></div>
+            <div><kbd>Shift</kbd><span>冲刺</span></div>
+            <div><kbd>Space</kbd><span>跳跃</span></div>
+            <div><kbd>C / Z</kbd><span>蹲下 / 卧倒</span></div>
+            <div><kbd>R</kbd><span>换弹</span></div>
+            <div><kbd>1 2 3 / Q</kbd><span>切换武器</span></div>
+            <div><kbd>F</kbd><span>拾取物资</span></div>
+            <div><kbd>H</kbd><span>使用急救包</span></div>
+            <div><kbd>G</kbd><span>喝能量饮料</span></div>
+          </div>
+          <div class="card-foot">生存提示：贴近掩体、蹲下射击更稳；蓝圈外会持续掉血，留意右上角倒计时。</div>
+        </div>
+      </div>
+    </div>
+    <div class="menu-footer"><span>THREE.JS 驱动 · 打开即玩 · 无需安装</span><span>v1.0 DEMO</span></div>
+  </div>
+
+  <!-- ================= 暂停 ================= -->
+  <div id="pause" class="screen overlay-screen hidden">
+    <div class="overlay-card">
+      <div class="eyebrow">GAME PAUSED</div>
+      <h2>已暂停</h2>
+      <p>鼠标已解锁。点击下方按钮继续战斗。</p>
+      <div class="overlay-actions">
+        <button id="btn-resume" class="btn btn-primary"><span>继续游戏</span></button>
+        <button id="btn-restart-pause" class="btn btn-ghost">重新开始</button>
+        <button id="btn-quit" class="btn btn-ghost">返回大厅</button>
+      </div>
+      <div class="mini-controls">WASD 移动 · 左键开火 · 右键开镜 · R 换弹 · F 拾取 · ESC 暂停</div>
+    </div>
+  </div>
+
+  <!-- ================= 结算 ================= -->
+  <div id="result" class="screen overlay-screen hidden">
+    <div id="result-card" class="result-card">
+      <div id="result-badge" class="eyebrow">MATCH FINISHED</div>
+      <h2 id="result-title">大吉大利，今晚吃鸡！</h2>
+      <p id="result-sub"></p>
+      <div class="result-rank"><span id="result-rank">#1</span><small id="result-total">/ 30</small></div>
+      <div class="result-stats">
+        <div><b id="res-kills">0</b><span>淘汰</span></div>
+        <div><b id="res-damage">0</b><span>造成伤害</span></div>
+        <div><b id="res-accuracy">0%</b><span>命中率</span></div>
+        <div><b id="res-time">00:00</b><span>存活时间</span></div>
+      </div>
+      <div class="overlay-actions">
+        <button id="btn-again" class="btn btn-primary"><span>再来一局</span></button>
+        <button id="btn-lobby" class="btn btn-ghost">返回大厅</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 载入与错误 ================= -->
+  <div id="loading">
+    <div class="loader-logo">绝地突袭<span>POCKET BATTLEGROUNDS</span></div>
+    <div class="loader-bar"><i id="loader-fill"></i></div>
+    <div id="loader-text">正在部署战场...</div>
+  </div>
+
+  <div id="fatal" class="hidden">
+    <div class="fatal-card">
+      <h2>无法启动游戏</h2>
+      <p></p>
+      <small>请使用支持 WebGL 的现代桌面浏览器（Chrome / Edge / Firefox）并确保已开启硬件加速。</small>
+    </div>
+  </div>
+
+  <noscript><div class="noscript">本游戏需要启用 JavaScript 才能运行。</div></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
